@@ -31,12 +31,12 @@ Python loader (`clonestamp_tool`) plus the DLL. No other install route
 
 | Location | Contents |
 | --- | --- |
-| `D:\_Code\Krita\krita-src\` | Krita source, tag `v6.0.4.1`; the tool builds as `plugins\tools\tool_clonestamp\` (copy changed files there from `Tool-plugin/`) |
-| `D:\_Code\Krita\dev\` | Build env: `env68\` (deps branch `transition.now/qt6.8.0` = Qt 6.8), `cmake-3.31.8` (not 4.x), `ninja`, llvm-mingw 20251118, `build68\` (build tree) |
+| `D:\_Code\Krita\Clonestamp\krita-src\` | Krita source, tag `v6.0.4.1`; the tool builds as `plugins\tools\tool_clonestamp\` (copy changed files there from `Tool-plugin/`) |
+| `D:\_Code\Krita\Clonestamp\dev\` | Build env: `env68\` (deps branch `transition.now/qt6.8.0` = Qt 6.8), `cmake-3.31.8` (not 4.x), `ninja`, llvm-mingw 20251118, `build68\` (build tree) |
 | `%APPDATA%\krita\pykrita\clonestamp_tool\` | Installed tool (loader + `lib\kritatoolclonestamp.dll`) |
 | `%LOCALAPPDATA%\clonestamp_tool\` | Cached DLL copy the loader actually loads (`kritatoolclonestamp-<sha1>.dll`) |
 | `C:\Program Files\Krita (x64)\` | Official Krita 6.0.4 — never put clonestamp files into `lib\kritaplugins\` (Krita loads every file there, any extension) |
-| `D:\_Code\Krita\krita-rag\` | Krita RAG (MCP `krita-rag`: `search_krita`, `get_krita_symbol`, …) over Krita headers, plugin sources and the pitfalls |
+| `D:\Coding\_rags\krita-rag\ (Kiserver, HTTP-MCP :8762)` | Krita RAG (MCP `krita-rag`: `search_krita`, `get_krita_symbol`, …) over Krita headers, plugin sources and the pitfalls |
 
 ## Hard rules
 

@@ -1,7 +1,7 @@
 # Krita plugin development – verified pitfalls
 
 Each entry has evidence (file:line, crash log or reproduced test). Ranked first by krita-rag.
-Krita source reference: v6.0.4.1 (`D:\_Code\Krita\krita-src`).
+Krita source reference: v6.0.4.1 (`D:\_Code\Krita\Clonestamp\krita-src`).
 
 ### Tool gestures: Ctrl+click and Shift+drag never reach beginPrimaryAction
 KisInputManager routes Ctrl+Left click to `beginAlternateAction(event, SampleFgImage)` and
@@ -46,7 +46,7 @@ use deps branch `transition.now/qt6.8.0` (Qt 6.8.0); `transition.now/qt6` is Qt 
 will not load. Toolchain llvm-mingw 20251118 (clang 21), CMake 3.31.x (not 4.x),
 `-DBUILD_WITH_QT6=ON -DALLOW_UNSTABLE=QT6`. Verify with llvm-readobj imports vs installed exports.
 Evidence: krita-src `build-tools/ci-scripts/windows.yml`; commit 5abff03 "Switch Qt6 branch back to
-transition.now/qt6.8.0"; `D:\_Code\Krita\dev\build-krita.bat`.
+transition.now/qt6.8.0"; `Tool-plugin\windows\build-krita.bat`.
 
 ### Replacing a loaded plugin DLL
 Windows locks a loaded DLL against overwrite but allows rename/move. In the plugin's own
@@ -74,7 +74,7 @@ the Alt trick left a "running" shortcut and the next `addView` crashed in
 `KisChangePrimarySettingAction::end -> KoToolProxy::canvas` (null). Do not click the title bar
 (hit the window icon, minimized Krita). Tests fail if the user moves the mouse meanwhile.
 Evidence: `D:\_Code\Krita	ools\krita_mcp	ests
-Evidence: `D:/_Code/Krita/tools/krita_mcp/tests/realinput.py`, brush_tests.py 6/6 (2026-10-06);
+Evidence: `tools/krita_mcp/tests/realinput.py`, brush_tests.py 6/6 (2026-10-06);
 kritacrash.log 2026-10-06 12:05 and 12:27.
 
 ### Krita loads EVERY file in lib/kritaplugins, whatever its extension
@@ -147,3 +147,15 @@ installed version loaded its DLL straight from that folder (clonestamp v2.1.1 an
 fails while Krita runs. Only manual steps help: close Krita, delete the plugin folder (or disable the
 plugin and restart), then import. Design loaders to load a copy from the start.
 Evidence: user's server, 2026-10-06 (`C:/Users/blasa/.../clonestamp_tool/lib/kritatoolclonestamp.dll`).
+
+### Toolbar Opacity/Flow sliders only reach a tool that claims FLAG_USES_CUSTOM_PRESET
+A plain `KisTool` (flags 0) ignores Krita's toolbar sliders, so "opacity does nothing" when users
+drag the toolbar instead of the tool options. `KisPaintopBox::sliderChanged` writes
+`KoCanvasResource::Opacity` always, but `Flow` only when the active tool returns
+`FLAG_USES_CUSTOM_PRESET` from `flags()` (Smart Patch does the same). The tool then has to mirror
+both resources itself: read them in `activate()`, follow `canvasResourceChanged` (also on
+`CurrentPaintOpPreset`, a new preset brings its own values), and write its own slider changes back
+with `canvas()->resourceManager()->setResource(...)` (0..1). Both are derived resources stored in the
+current brush preset, so the values are shared with the user's brushes.
+Evidence: `libs/ui/kis_paintop_box.cc` sliderChanged/slotToolChanged, `kis_derived_resources.cpp`;
+binding GUI test 2026-11-06 (toolbar 30 % -> stroke 0.647, expected 0.65).

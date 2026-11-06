@@ -55,6 +55,14 @@ public:
 
     QWidget *createOptionWidget() override;
 
+    // FLAG_USES_CUSTOM_PRESET makes Krita's toolbar Opacity/Flow sliders
+    // active for this tool and write the canvas resources Opacity/Flow
+    // (like Smart Patch). The tool mirrors them both ways.
+    int flags() const override { return KisTool::FLAG_USES_CUSTOM_PRESET; }
+
+public Q_SLOTS:
+    void canvasResourceChanged(int key, const QVariant &res) override;
+
 protected:
     void activate(const QSet<KoShape *> &shapes) override;
     void deactivate() override;
@@ -103,6 +111,9 @@ private:
     void setTipResource(KoResourceSP resource);
     void applyPreset(Preset preset);
     void syncOptionWidgets();
+    // Opacity/Flow are shared with Krita's toolbar via canvas resources.
+    void readOpacityFlowResources();
+    void writeCanvasResource(int key, int percent);
 
     // --- stroke -----------------------------------------------------------
     void beginStroke(const QPointF &pixelPoint);

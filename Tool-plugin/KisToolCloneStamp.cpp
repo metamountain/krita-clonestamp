@@ -28,6 +28,8 @@
 #include <functional>
 
 #include <KoCanvasBase.h>
+#include <KoCanvasResourceProvider.h>
+#include <KoCanvasResourcesIds.h>
 #include <KoColorSpace.h>
 #include <KoCompositeOpRegistry.h>
 #include <KoPointerEvent.h>
@@ -110,6 +112,50 @@ KisToolCloneStamp::~KisToolCloneStamp()
 void KisToolCloneStamp::activate(const QSet<KoShape *> &shapes)
 {
     KisTool::activate(shapes);
+    readOpacityFlowResources();
+}
+
+// Opacity and Flow live in Krita's canvas resources (0..1), shared with the
+// toolbar sliders and the current brush preset, so both stay in sync.
+void KisToolCloneStamp::readOpacityFlowResources()
+{
+    if (!canvas() || !canvas()->resourceManager()) {
+        return;
+    }
+    const QVariant op = canvas()->resourceManager()->resource(KoCanvasResource::Opacity);
+    const QVariant fl = canvas()->resourceManager()->resource(KoCanvasResource::Flow);
+    if (op.isValid()) {
+        m_brushOpacity = qBound(0, qRound(op.toReal() * 100), 100);
+    }
+    if (fl.isValid()) {
+        m_flow = qBound(0, qRound(fl.toReal() * 100), 100);
+    }
+    syncOptionWidgets();
+}
+
+void KisToolCloneStamp::writeCanvasResource(int key, int percent)
+{
+    if (canvas() && canvas()->resourceManager()) {
+        canvas()->resourceManager()->setResource(key, qBound(0, percent, 100) / 100.0);
+    }
+}
+
+void KisToolCloneStamp::canvasResourceChanged(int key, const QVariant &res)
+{
+    KisTool::canvasResourceChanged(key, res);
+    if (key == KoCanvasResource::Opacity || key == KoCanvasResource::Flow) {
+        if (res.isValid()) {
+            const int v = qBound(0, qRound(res.toReal() * 100), 100);
+            (key == KoCanvasResource::Opacity ? m_brushOpacity : m_flow) = v;
+            syncOptionWidgets();
+            if (m_hasHoverPoint) {
+                updateOutline(m_hoverPoint); // preview transparency follows opacity
+            }
+        }
+    } else if (key == KoCanvasResource::CurrentPaintOpPreset) {
+        // another brush preset brings its own opacity/flow
+        readOpacityFlowResources();
+    }
 }
 
 void KisToolCloneStamp::deactivate()
@@ -387,6 +433,7 @@ void KisToolCloneStamp::applyPreset(Preset preset)
         m_airbrush = true;
         break;
     }
+    writeCanvasResource(KoCanvasResource::Flow, m_flow);
     syncOptionWidgets();
     if (m_hasHoverPoint) {
         updateOutline(m_hoverPoint);
@@ -755,7 +802,9 @@ void KisToolCloneStamp::paint(QPainter &gc, const KoViewConverter &converter)
                                    m_hoverPoint.y() - preview.height() / 2.0,
                                    preview.width(), preview.height());
             gc.save();
-            gc.setOpacity(m_previewOpacity / 100.0);
+            // The preview follows the stroke opacity, so it shows how
+            // transparent the clone will be; the Preview slider scales it.
+            gc.setOpacity(m_previewOpacity / 100.0 * qBound(0, m_brushOpacity, 100) / 100.0);
             gc.drawImage(pixelToView(pixelRect), preview);
             gc.restore();
         }
@@ -1053,11 +1102,17 @@ QWidget *KisToolCloneStamp::createOptionWidget()
     m_opacitySlider = makeSlider(i18n("Opacity: "), i18n(" %"), 0, 100, m_brushOpacity,
                                  i18n("Maximum coverage of one stroke -- overlapping dabs never "
                                       "build past this. Separate strokes do add up."),
-                                 [this](int v) { m_brushOpacity = v; });
-    m_flowSlider = makeSlider(i18n("Flow: "), i18n(" %"), 1, 100, m_flow,
+                                 [this](int v) {
+                                     m_brushOpacity = v;
+                                     writeCanvasResource(KoCanvasResource::Opacity, v);
+                                 });
+    m_flowSlider = makeSlider(i18n("Flow: "), i18n(" %"), 0, 100, m_flow,
                               i18n("Coverage each dab adds. Low flow builds up gradually "
                                    "within a stroke, up to the opacity."),
-                              [this](int v) { m_flow = v; });
+                              [this](int v) {
+                                  m_flow = v;
+                                  writeCanvasResource(KoCanvasResource::Flow, v);
+                              });
     m_angleSlider = makeSlider(i18n("Angle: "), i18n("°"), 0, 359, m_angle,
                                i18n("Rotation of the brush tip."),
                                [this](int v) { m_angle = v; });
@@ -1072,7 +1127,8 @@ QWidget *KisToolCloneStamp::createOptionWidget()
                               [this](int v) { m_airbrushRate = v; });
     KisSliderSpinBox *previewSlider = makeSlider(
         i18n("Preview: "), i18n(" %"), 0, 100, m_previewOpacity,
-        i18n("Opacity of the source preview under the brush cursor. 0% turns it off."),
+        i18n("Strength of the source preview under the brush cursor, on top of the "
+             "stroke opacity. 0% turns it off."),
         [this](int v) { m_previewOpacity = v; });
     const QList<QWidget *> cells = {m_sizeSlider, m_hardnessSlider, m_opacitySlider, m_flowSlider,
                                     m_angleSlider, m_roundnessSlider, m_spacingSlider, m_rateSlider,

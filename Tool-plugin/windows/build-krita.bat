@@ -9,8 +9,8 @@ rem   build-krita.bat            configure (first time) + build the tool (+ need
 rem   build-krita.bat full       build + install the complete Krita into dev\install
 rem   build-krita.bat deploy     copy the tool DLL into the installed Krita (needs admin)
 setlocal
-if "%KRITA_DEV%"=="" (set DEV=D:\_Code\Krita\dev) else (set DEV=%KRITA_DEV%)
-if "%KRITA_SRC%"=="" set KRITA_SRC=D:\_Code\Krita\krita-src
+if "%KRITA_DEV%"=="" (set DEV=D:\_Code\Krita\Clonestamp\dev) else (set DEV=%KRITA_DEV%)
+if "%KRITA_SRC%"=="" set KRITA_SRC=D:\_Code\Krita\Clonestamp\krita-src
 call %DEV%\env68\base-env.bat || exit /b 1
 set PATH=%DEV%\cmake-3.31.8-windows-x86_64\bin;%DEV%\ninja;%PATH%
 set BUILD=%DEV%\build68

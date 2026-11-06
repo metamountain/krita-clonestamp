@@ -9,7 +9,7 @@ import struct
 import sys
 import traceback
 
-sys.path.insert(0, r"D:\_Code\Krita\tools\krita_mcp\tests")
+sys.path.insert(0, r"D:\_Code\Krita\Clonestamp\krita-clonestamp\tools\krita_mcp\tests")
 import importlib
 import realinput
 importlib.reload(realinput)

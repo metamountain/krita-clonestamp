@@ -17,7 +17,7 @@ from krita import Extension, Krita
 
 # The DLL is binary-locked to the Krita build it was compiled against.
 SUPPORTED_VERSIONS = ("6.0.4",)  # 6.0.4 and 6.0.4.x
-VERSION = "2.1.3"  # this release; the updater compares it with the latest GitHub release
+VERSION = "2.1.4"  # this release; the updater compares it with the latest GitHub release
 DLL_NAME = "kritatoolclonestamp.dll"
 
 

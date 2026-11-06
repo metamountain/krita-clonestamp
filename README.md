@@ -12,7 +12,7 @@ A Photoshop-style Clone Stamp for [Krita](https://krita.org), for anyone who pai
 
 | Your Krita | Download | What you get |
 | --- | --- | --- |
-| **6.0.4 / 6.0.4.1, Windows x64** | **[Release v2.1.3](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.3)** (`clonestamp_tool-krita-6.0.4-windows-x64.zip`, import as Python plugin) | Native C++ tool with a real toolbox icon — **recommended** |
+| **6.0.4 / 6.0.4.1, Windows x64** | **[Release v2.1.4](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.4)** (`clonestamp_tool-krita-6.0.4-windows-x64.zip`, import as Python plugin) | Native C++ tool with a real toolbox icon — **recommended** |
 | 5.x | [Release v1.0.2-krita5](https://github.com/metamountain/krita-clonestamp/releases/tag/v1.0.2-krita5) | Old Python plugin (docker), not maintained — see [below](#krita-5x-legacy-not-maintained) |
 | other 6.x | not yet — each Krita version needs its own build; please [open an issue](https://github.com/metamountain/krita-clonestamp/issues) | |
 
@@ -22,7 +22,7 @@ The complete Krita 5 era of this project is preserved on the [`krita-5`](https:/
 
 Works on **Krita 6.0.4.x on Windows x64** only.
 
-1. Download **`clonestamp_tool-krita-6.0.4-windows-x64.zip`** from [Release v2.1.3](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.3). Do not unzip it.
+1. Download **`clonestamp_tool-krita-6.0.4-windows-x64.zip`** from [Release v2.1.4](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.4). Do not unzip it.
 2. In Krita: **Tools › Scripts › Import Python Plugin from File...**, select the zip, answer **Yes** to enable the plugin.
 3. Restart Krita. The stamp is the last tool in the toolbox's Fill section.
 
@@ -49,6 +49,7 @@ On any other Krita version the plugin refuses to load and tells you so. Uninstal
 **Painting**
 - **Live painting while you drag** — not only on release — with **one undo step per stroke**.
 - **Opacity** caps a whole stroke; **Flow** is the coverage each dab adds and builds up within a stroke — Photoshop semantics.
+- **Opacity and Flow follow Krita's toolbar sliders** (both ways), like Krita's own brush tools; they are shared with the current brush preset.
 - **Airbrush** with adjustable **rate**: keeps depositing while the button is held, even without moving.
 - **Pen pressure** → **Size** and/or **Flow** (tablets).
 - **Any bit depth**: painting goes through Krita's own pixel pipeline in the layer's own format; nothing is reduced to 8-bit (tested: RGBA 8-bit, 16-bit, 32-bit float).
@@ -84,13 +85,13 @@ On any other Krita version the plugin refuses to load and tells you so. Uninstal
 | Tip | Round / Square / Brush Tip | Generated tip or any Krita brush tip |
 | Size | 1–2000 px | Longer side of the tip |
 | Hard | 0–100 % | Edge hardness (Round/Square) |
-| Opacity | 0–100 % | Maximum coverage of one stroke |
-| Flow | 1–100 % | Coverage added per dab |
+| Opacity | 0–100 % | Maximum coverage of one stroke (same as the toolbar Opacity slider) |
+| Flow | 0–100 % | Coverage added per dab (same as the toolbar Flow slider) |
 | Angle | 0–359° | Tip rotation |
 | Round | 1–100 % | Roundness: squashes the tip |
 | Spacing | 1–200 % | Dab distance in percent of the size |
 | Rate | 1–100 /s | Airbrush dabs per second while holding still |
-| Preview | 0–100 % | Opacity of the source preview under the cursor |
+| Preview | 0–100 % | Strength of the source preview under the cursor; the preview also follows Opacity |
 | Auto-hide | on/off | Hide the preview during a stroke |
 | Rnd angle | on/off | Random rotation per dab |
 | Airbrush | on/off | Build up while the button is held |
