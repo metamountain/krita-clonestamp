@@ -87,11 +87,14 @@ Python loader (`clonestamp_tool`) plus the DLL. No other install route
 - `KisToolCloneStamp.cpp/.h` — the tool. Source = copy-on-write
   `KisPaintDevice` snapshot taken at Ctrl+click (or Alt+click). Dabs go into a
   1-byte coverage image; `compositeLive` restores the pre-stroke pixels and
-  `KisPainter::bitBlt`s the source through a per-stroke selection mask in the
-  layer's own pixel format (any bit depth), at most ~60×/s; one
-  `KisTransaction` per stroke = one undo step. Brush tips (Round/Square/any
-  Krita tip via `KisBrush::brushTipImage`), presets, flow, airbrush, pressure.
-  Outline via `updateCanvasToolOutlineDoc` + update-ahead and `paintToolOutline`.
+  `KisPainter::bitBltWithFixedSelection`s the source through a reusable
+  `Alpha8` `KisFixedPaintDevice` stroke mask combined with the active
+  layer/global `KisSelection` (`KisLayer::selection()`) in the layer's own
+  pixel format (any bit depth), at most ~60×/s; one `KisTransaction` per
+  stroke = one undo step (destination node locked at stroke start). Brush tips
+  (Round/Square/any Krita tip via `KisBrush::brushTipImage`), presets, flow,
+  airbrush, pressure. Outline via `updateCanvasToolOutlineDoc` + update-ahead
+  and `paintToolOutline`.
 - `ClonestampToolPlugin.cpp` — registers the factory once; the exported
   `load_clonestamp_plugin()` (called by the loader) also injects the tool's
   `KoToolAction` into `KoToolManager::Private::toolActionList`, otherwise a

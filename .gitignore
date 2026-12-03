@@ -1,1 +1,12 @@
 **/__pycache__/
+*.pyc
+*.pyo
+tmp/
+*.tmp
+*.bak
+*.log
+*.dll
+*.zip
+!release/**/*.zip
+Thumbs.db
+.DS_Store

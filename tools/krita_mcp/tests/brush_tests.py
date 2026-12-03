@@ -259,6 +259,36 @@ def test_spacing_gapless():
         doc.close()
 
 
+def test_selection_clipping():
+    from krita import Selection
+    doc, layer, ri = new_doc("brush_selection_clipping")
+    try:
+        reset_tool()
+        click_button("Hard")
+        set_slider("Size: ", 60)
+        set_slider("Opacity: ", 100)
+        set_slider("Flow: ", 100)
+        sel = Selection()
+        sel.select(290, 120, 40, 60, 255)
+        doc.setSelection(sel)
+        doc.refreshProjection()
+        doc.waitForDone()
+        ri.pump(0.1)
+        ri.click(100, 150, ctrl=True)
+        ri.pump(0.1)
+        ri.drag([(260, 150), (300, 150), (340, 150)])
+        doc.waitForDone()
+        inside = read(layer, 305, 150)[0]
+        outside_l = read(layer, 275, 150)[0]
+        outside_r = read(layer, 335, 150)[0]
+        ok = inside > 200 and outside_l == GRAY and outside_r == GRAY
+        return ("selection_clipping", ok,
+                f"inside(305)={inside} (expect >200) | outside(275,335)=({outside_l},{outside_r}) (expect {GRAY},{GRAY})")
+    finally:
+        doc.setModified(False)
+        doc.close()
+
+
 TESTS = [
     test_opacity_cap,
     test_flow_buildup,
@@ -266,6 +296,7 @@ TESTS = [
     test_round_tip_corner,
     test_airbrush_buildup,
     test_spacing_gapless,
+    test_selection_clipping,
 ]
 
 

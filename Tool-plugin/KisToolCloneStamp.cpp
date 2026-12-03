@@ -31,6 +31,7 @@
 #include <KoCanvasResourceProvider.h>
 #include <KoCanvasResourcesIds.h>
 #include <KoColorSpace.h>
+#include <KoColorSpaceRegistry.h>
 #include <KoCompositeOpRegistry.h>
 #include <KoPointerEvent.h>
 #include <KoViewConverter.h>
@@ -42,11 +43,12 @@
 #include <kis_brush.h>
 #include <kis_canvas2.h>
 #include <kis_cursor.h>
+#include <kis_fixed_paint_device.h>
 #include <kis_image.h>
+#include <kis_layer.h>
 #include <kis_node.h>
 #include <kis_paint_device.h>
 #include <kis_painter.h>
-#include <kis_pixel_selection.h>
 #include <kis_selection.h>
 #include <kis_slider_spin_box.h>
 #include <kis_transaction.h>
@@ -168,7 +170,9 @@ void KisToolCloneStamp::deactivate()
         finalizeStroke();
     }
     if (m_transaction) {
-        m_transaction->commit(image()->undoAdapter());
+        if (image()) {
+            m_transaction->commit(image()->undoAdapter());
+        }
         m_transaction.reset();
     }
     m_isPainting = false;
@@ -329,11 +333,12 @@ QImage KisToolCloneStamp::buildDabMask(qreal diameter, qreal angleDeg, qreal alp
 
 const QImage &KisToolCloneStamp::dabMask(qreal diameter, qreal angleDeg, qreal alpha) const
 {
+    const int normalizedAngle = ((qRound(angleDeg) % 360) + 360) % 360;
     const QString key = QString("%1/%2/%3/%4/%5/%6/%7/%8")
                             .arg(int(m_tipShape))
                             .arg(qRound(diameter * 4))
                             .arg(m_brushHardness)
-                            .arg(qRound(angleDeg))
+                            .arg(normalizedAngle)
                             .arg(m_roundness)
                             .arg(qRound(alpha * 255))
                             .arg(m_tipCoverage.cacheKey())
@@ -423,6 +428,15 @@ void KisToolCloneStamp::applyPreset(Preset preset)
                     }
                 }
             }
+            if (m_tipCoverage.isNull() && model.rowCount() > 0) {
+                KoResourceSP fallback = model.resourceForIndex(model.index(0, 0));
+                if (fallback) {
+                    setTipResource(fallback);
+                    if (m_tipChooser) {
+                        m_tipChooser->setCurrentResource(fallback);
+                    }
+                }
+            }
         }
         break;
     case PresetAirbrush:
@@ -481,8 +495,28 @@ void KisToolCloneStamp::syncOptionWidgets()
 
 // ---------------------------------------------------------------- stroke
 
+KisSelectionSP KisToolCloneStamp::activeSelection() const
+{
+    KisNodeSP node = currentNode();
+    if (KisLayer *layer = qobject_cast<KisLayer *>(node.data())) {
+        return layer->selection();
+    }
+    return image() ? image()->globalSelection() : KisSelectionSP();
+}
+
 void KisToolCloneStamp::beginStroke(const QPointF &docPoint)
 {
+    if (m_isPainting || m_transaction) {
+        flushComposite();
+        finalizeStroke();
+        if (m_transaction) {
+            if (image()) {
+                m_transaction->commit(image()->undoAdapter());
+            }
+            m_transaction.reset();
+        }
+        m_isPainting = false;
+    }
     if (!m_hasSource || !m_sourceSnapshot) {
         showMessage(i18n("Clone Stamp: Ctrl+click to set a source point first."));
         return;
@@ -516,7 +550,8 @@ void KisToolCloneStamp::beginStroke(const QPointF &docPoint)
     m_accLeft = canvasBounds.x();
     m_accTop = canvasBounds.y();
     m_useAccumulator = true;
-    m_strokeMask = new KisSelection();
+    m_fixedMask = new KisFixedPaintDevice(KoColorSpaceRegistry::instance()->alpha8());
+    m_activeSelection = activeSelection();
     m_pendingRect = QRect();
     m_flushClock.start();
 
@@ -528,6 +563,7 @@ void KisToolCloneStamp::beginStroke(const QPointF &docPoint)
     m_isPainting = true;
 
     KisPaintDeviceSP dst = node->paintDevice();
+    m_dstNode = node;
     m_dstOriginal = new KisPaintDevice(*dst); // copy-on-write, see header
     m_transaction.reset(new KisTransaction(dst));
 
@@ -633,8 +669,8 @@ void KisToolCloneStamp::compositeLive(const QRect &dstRectIn)
     // result = original OVER (source masked by stroke coverage x opacity),
     // recomputed for the area one dab touched and written straight to the
     // layer, in the layer's own pixel format.
-    KisNodeSP dstNode = currentNode();
-    if (!image() || !m_sourceSnapshot || !m_dstOriginal || !m_strokeMask || !canPaintOn(dstNode)) {
+    KisNodeSP dstNode = m_dstNode ? m_dstNode : currentNode();
+    if (!image() || !m_sourceSnapshot || !m_dstOriginal || !canPaintOn(dstNode)) {
         return;
     }
     const QRect bounds = image()->bounds();
@@ -649,22 +685,32 @@ void KisToolCloneStamp::compositeLive(const QRect &dstRectIn)
     // 1. Restore the pre-stroke pixels of this area.
     KisPainter::copyAreaOptimized(dstRect.topLeft(), m_dstOriginal, dst, dstRect);
 
-    // 2. Stroke coverage of this area into the stroke's selection mask
-    //    (Alpha8 rows copied as-is).
+    // 2. Stroke coverage of this area into the fixed Alpha8 mask.
+    if (!m_fixedMask) {
+        m_fixedMask = new KisFixedPaintDevice(KoColorSpaceRegistry::instance()->alpha8());
+    }
+    m_fixedMask->setRect(QRect(0, 0, dstRect.width(), dstRect.height()));
+    m_fixedMask->lazyGrowBufferWithoutInitialization();
     const QRect local = dstRect.translated(-m_accLeft, -m_accTop);
-    QByteArray alpha(dstRect.width() * dstRect.height(), Qt::Uninitialized);
+    quint8 *maskData = m_fixedMask->data();
     for (int y = 0; y < local.height(); ++y) {
-        memcpy(alpha.data() + y * local.width(), m_accImage.constScanLine(local.y() + y) + local.x(),
+        memcpy(maskData + y * local.width(),
+               m_accImage.constScanLine(local.y() + y) + local.x(),
                size_t(local.width()));
     }
-    m_strokeMask->pixelSelection()->writeBytes(reinterpret_cast<const quint8 *>(alpha.constData()), dstRect);
 
-    // 3. Source over it through the mask, opacity applied by the painter
-    //    (KisPainter converts color spaces).
-    KisPainter gc(dst, m_strokeMask);
+    // 3. Source over it through the fixed stroke mask, masked by the active
+    //    document/layer selection (if any), with stroke opacity applied.
+    KisPainter gc(dst, m_activeSelection);
     gc.setCompositeOpId(COMPOSITE_OVER);
     gc.setOpacityF(qBound(0, m_brushOpacity, 100) / 100.0);
-    gc.bitBlt(dstRect.topLeft(), m_sourceSnapshot, dstRect.translated(offset));
+    const QPoint srcPt = dstRect.topLeft() + offset;
+    gc.bitBltWithFixedSelection(dstRect.x(), dstRect.y(),
+                                m_sourceSnapshot,
+                                m_fixedMask,
+                                0, 0,
+                                srcPt.x(), srcPt.y(),
+                                dstRect.width(), dstRect.height());
     gc.end();
 
     dst->setDirty(dstRect);
@@ -677,10 +723,16 @@ void KisToolCloneStamp::finalizeStroke()
     m_airbrushTimer.stop();
     m_flushTimer.stop();
     m_pendingRect = QRect();
-    m_strokeMask = nullptr;
+    m_fixedMask = nullptr;
+    m_activeSelection = nullptr;
     m_accImage = QImage();
     m_useAccumulator = false;
+    m_dstNode = nullptr;
     m_dstOriginal = nullptr;
+    if (!m_aligned) {
+        // Non-Aligned strokes restart from m_sourcePoint, so restore the preview there.
+        m_hasStrokeOffset = false;
+    }
 }
 
 // ---------------------------------------------------------------- cursor
@@ -897,7 +949,9 @@ void KisToolCloneStamp::endPrimaryAction(KoPointerEvent *event)
         m_hasLastDabPoint = false;
         finalizeStroke();
         if (m_transaction) {
-            m_transaction->commit(image()->undoAdapter());
+            if (image()) {
+                m_transaction->commit(image()->undoAdapter());
+            }
             m_transaction.reset();
         }
         if (m_hasHoverPoint) {
@@ -923,6 +977,10 @@ void KisToolCloneStamp::beginAlternateAction(KoPointerEvent *event, AlternateAct
         return;
     }
     if (action == ChangeSize) {
+        if (!m_hasHoverPoint) {
+            m_hoverPoint = convertToPixelCoord(event);
+            m_hasHoverPoint = true;
+        }
         m_isResizing = true;
         m_resizeStartWidgetPos = event->pos();
         m_resizeStartSize = m_brushSize;

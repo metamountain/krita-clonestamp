@@ -116,6 +116,7 @@ private:
     void writeCanvasResource(int key, int percent);
 
     // --- stroke -----------------------------------------------------------
+    KisSelectionSP activeSelection() const;
     void beginStroke(const QPointF &pixelPoint);
     void stampDab(const QPointF &dstCenterPixels, qreal pressure);
     void strokeTo(const QPointF &pixelPoint, qreal pressure);
@@ -148,7 +149,8 @@ private:
     // the opacity on top, so flow builds up within a stroke while opacity
     // caps the whole stroke (Photoshop semantics).
     QImage m_accImage;
-    KisSelectionSP m_strokeMask;    // reused per stroke, fed from m_accImage
+    KisFixedPaintDeviceSP m_fixedMask; // reused per stroke, fed from m_accImage
+    KisSelectionSP m_activeSelection;  // active layer/global selection at stroke start
     // Dabs are composited at most once per frame: stampDab only grows this
     // rect, flushComposite renders it (overlapping dabs computed once).
     QRect m_pendingRect;
@@ -157,6 +159,7 @@ private:
     int m_accLeft {0};
     int m_accTop {0};
     bool m_useAccumulator {false};
+    KisNodeSP m_dstNode;            // layer locked at stroke start
     KisPaintDeviceSP m_dstOriginal; // copy-on-write copy of the layer at stroke start
 
     // Brush tip settings.

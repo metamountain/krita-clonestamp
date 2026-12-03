@@ -50,6 +50,7 @@ On any other Krita version the plugin refuses to load and tells you so. Uninstal
 - **Live painting while you drag** — not only on release — with **one undo step per stroke**.
 - **Opacity** caps a whole stroke; **Flow** is the coverage each dab adds and builds up within a stroke — Photoshop semantics.
 - **Opacity and Flow follow Krita's toolbar sliders** (both ways), like Krita's own brush tools; they are shared with the current brush preset.
+- **Respects selections**: painting clips to any active selection (global or local selection mask), while sampling still works anywhere.
 - **Airbrush** with adjustable **rate**: keeps depositing while the button is held, even without moving.
 - **Pen pressure** → **Size** and/or **Flow** (tablets).
 - **Any bit depth**: painting goes through Krita's own pixel pipeline in the layer's own format; nothing is reduced to 8-bit (tested: RGBA 8-bit, 16-bit, 32-bit float).
@@ -119,7 +120,7 @@ Krita's Python scripting API cannot add a real tool to the toolbox, receive pen 
 
 Because a compiled Krita plugin is binary-locked to the Krita build it was compiled against (here: Qt 6.8, the official 6.0.4 toolchain), every new Krita version needs a rebuild, so each supported version gets its own prebuilt release. The small `clonestamp_tool` loader in the zip contains no tool logic; it only loads the native library, so the tool installs without admin rights.
 
-Under the hood, the tool keeps the source as a copy-on-write snapshot, so strokes that cross their own source clone the *original* pixels, never freshly painted ones (Photoshop behavior). Strokes are rendered through a 1-byte-per-pixel buffer, composited at most about 60 times per second, with one mask per stroke, cached tip rotations and pre-converted preview blocks — designed to stay light on older machines and with large brushes (up to 2000 px).
+Under the hood, the tool keeps the source as a copy-on-write snapshot, so strokes that cross their own source clone the *original* pixels, never freshly painted ones (Photoshop behavior). Strokes are rendered through a 1-byte-per-pixel buffer, composited at most about 60 times per second through a fixed stroke mask combined with the active selection, with cached tip rotations and pre-converted preview blocks — designed to stay light on older machines and with large brushes (up to 2000 px).
 
 ## Project status and contributing
 
