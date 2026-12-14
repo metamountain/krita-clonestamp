@@ -6,30 +6,29 @@ standalone build — they only compile as part of Krita's own CMake build,
 added as a subdirectory of Krita's own source tree.
 
 The tool is **installable**: a prebuilt `kritatoolclonestamp.dll` for the
-official Krita 6.0.4 Windows x64 build ships in
-`../release/krita-6.0.4-windows-x64/` as `clonestamp_tool-krita-6.0.4-windows-x64.zip`,
+official Krita 6.0.5 Windows x64 build ships in
+`../release/krita-6.0.5-windows-x64/` as `clonestamp_tool-krita-6.0.5-windows-x64.zip`,
 installed via Tools › Scripts › Import Python Plugin from File (see the README;
 built with `pykrita-loader/make_zip.py`, verified with `../tools/check_plugin_zip.py`). It appears in the toolbox next to **Smart Patch**. The DLL
-is ABI-locked to that exact Krita build (Qt 6.8), so it fits **only** Krita
-6.0.4.x on Windows x64 and every new Krita version needs a rebuild. This is
+is ABI-locked to that exact Krita build (Qt 6.11), so it fits **only** Krita
+6.0.5.x on Windows x64 and every new Krita version needs a rebuild. This is
 also the **upstream-submission candidate** (a real toolbox icon).
 
-## Building the DLL for Krita 6.0.4 (Windows)
+## Building the DLL for Krita 6.0.5 (Windows)
 
 This replaces the old `C:\dev` / Qt5 / `master` recipe. The build must use
-exactly the toolchain of the official 6.0.4 release build, or the DLL will
+exactly the toolchain of the official 6.0.5 release build, or the DLL will
 not load:
 
 - **llvm-mingw 20251118** (clang 21.1.6, UCRT)
 - **CMake 3.31.8** (not 4.x)
 - **Ninja 1.13.2**
 - **Python 3.13** venv
-- **Krita deps**: `krita-deps-management` branch **`transition.now/qt6.8.0`**
-  (Qt 6.8.0 — the Qt that ships with 6.0.4). Fetch with
-  `setup-env.py --full-krita-env --branch transition.now/qt6.8.0`. The newer
-  `transition.now/qt6` branch has Qt 6.11 and produces DLLs that do **not**
-  load into 6.0.4.
-- **Krita source**: tag **`v6.0.4.1`**.
+- **Krita deps**: `krita-deps-management` branch **`transition.now/qt6`**
+  (Qt 6.11.3 — the Qt that ships with 6.0.5). Fetch with
+  `setup-env.py --full-krita-env --branch transition.now/qt6` into the
+  `env611` prefix the build scripts use.
+- **Krita source**: tag **`v6.0.5`**.
 - **CMake flags** (as the CI job `windows-release-qt6`):
   ```
   -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_WITH_QT6=ON -DALLOW_UNSTABLE=QT6 -DHIDE_SAFE_ASSERTS=ON -DBUILD_TESTING=OFF
@@ -37,7 +36,9 @@ not load:
 - Build only the target **`kritatoolclonestamp`** (~1600 steps the first
   time, minutes afterwards).
 
-Script: `windows/build-krita.bat` (env vars `KRITA_DEV`, `KRITA_SRC`). Package with
+Script: `windows/build-krita.bat` (env vars `KRITA_DEV`, `KRITA_SRC`; it uses
+the `env611` deps prefix and the `build611` build tree under
+`D:\_Code\Krita\dev`). Package with
 `pykrita-loader/make_zip.py`, check with `../tools/check_plugin_zip.py`.
 
 To add the plugin to a Krita source checkout: put these files in
@@ -58,6 +59,6 @@ must exist).
 
 This patch was originally developed against Krita commit
 `2b927d92183e4722ac1561b25bc83b65438dffd7` (2026-07-13) on `master` with a
-Qt5 toolchain. That recipe is superseded by the 6.0.4/Qt6.8 recipe above;
+Qt5 toolchain. That recipe is superseded by the 6.0.5/Qt6.11 recipe above;
 the commit is recorded here only as provenance. See `../docs/toolchain-paths.md`
 for the original Windows build bring-up.

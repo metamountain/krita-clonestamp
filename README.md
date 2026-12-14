@@ -12,7 +12,8 @@ A Photoshop-style Clone Stamp for [Krita](https://krita.org), for anyone who pai
 
 | Your Krita | Download | What you get |
 | --- | --- | --- |
-| **6.0.4 / 6.0.4.1, Windows x64** | **[Release v2.1.4](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.4)** (`clonestamp_tool-krita-6.0.4-windows-x64.zip`, import as Python plugin) | Native C++ tool with a real toolbox icon — **recommended** |
+| **6.0.5 / 6.0.5.x, Windows x64** | **[Release v2.1.5](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.5)** (`clonestamp_tool-krita-6.0.5-windows-x64.zip`, import as Python plugin) | Native C++ tool with a real toolbox icon — **recommended** |
+| 6.0.4 / 6.0.4.1, Windows x64 | [Release v2.1.4](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.4) (`clonestamp_tool-krita-6.0.4-windows-x64.zip`, import as Python plugin) | Native C++ tool with a real toolbox icon |
 | 5.x | [Release v1.0.2-krita5](https://github.com/metamountain/krita-clonestamp/releases/tag/v1.0.2-krita5) | Old Python plugin (docker), not maintained — see [below](#krita-5x-legacy-not-maintained) |
 | other 6.x | not yet — each Krita version needs its own build; please [open an issue](https://github.com/metamountain/krita-clonestamp/issues) | |
 
@@ -20,9 +21,9 @@ The complete Krita 5 era of this project is preserved on the [`krita-5`](https:/
 
 ## Installation
 
-Works on **Krita 6.0.4.x on Windows x64** only.
+Works on **Krita 6.0.5.x on Windows x64** only.
 
-1. Download **`clonestamp_tool-krita-6.0.4-windows-x64.zip`** from [Release v2.1.4](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.4). Do not unzip it.
+1. Download **`clonestamp_tool-krita-6.0.5-windows-x64.zip`** from [Release v2.1.5](https://github.com/metamountain/krita-clonestamp/releases/tag/v2.1.5). Do not unzip it.
 2. In Krita: **Tools › Scripts › Import Python Plugin from File...**, select the zip, answer **Yes** to enable the plugin.
 3. Restart Krita. The stamp is the last tool in the toolbox's Fill section.
 
@@ -108,9 +109,9 @@ The earlier pure-Python version of this tool (docker-based, PyQt5) works on Krit
 | Path | Contents |
 | --- | --- |
 | `Tool-plugin/` | The native C++ `KisTool` implementation — the flagship product. |
-| `release/` | The release zip per Krita version (currently `krita-6.0.4-windows-x64/clonestamp_tool-krita-6.0.4-windows-x64.zip`). |
+| `release/` | The release zip per Krita version (currently `krita-6.0.5-windows-x64/clonestamp_tool-krita-6.0.5-windows-x64.zip`). |
 | `Tool-plugin/pykrita-loader/` | The Python loader plugin (`clonestamp_tool`) packaged with the DLL into the importable zip. |
-| `Tool-plugin/windows/` | `build-krita.bat` — builds the tool DLL against Krita 6.0.4. |
+| `Tool-plugin/windows/` | `build-krita.bat` — builds the tool DLL against Krita 6.0.5 (Qt 6.11). |
 | `tools/krita_mcp/` | Automated test harness — an MCP bridge (`kritamcp` plugin + `krita_mcp.py` server + `kcall.py` CLI) and the test scripts. |
 | `docs/` | Development history, build/toolchain notes, per-change test documentation, and `krita-pitfalls.md` (verified pitfalls with evidence). |
 
@@ -118,7 +119,7 @@ The earlier pure-Python version of this tool (docker-based, PyQt5) works on Krit
 
 Krita's Python scripting API cannot add a real tool to the toolbox, receive pen pressure, or paint through Krita's own pixel pipeline. The old Python version had to work around all of that with a docker and a polled mouse filter. This project is therefore **C++ only** now: a compiled `KisTool`/`KoToolFactoryBase` plugin.
 
-Because a compiled Krita plugin is binary-locked to the Krita build it was compiled against (here: Qt 6.8, the official 6.0.4 toolchain), every new Krita version needs a rebuild, so each supported version gets its own prebuilt release. The small `clonestamp_tool` loader in the zip contains no tool logic; it only loads the native library, so the tool installs without admin rights.
+Because a compiled Krita plugin is binary-locked to the Krita build it was compiled against (here: Qt 6.11, the official 6.0.5 toolchain), every new Krita version needs a rebuild, so each supported version gets its own prebuilt release. The small `clonestamp_tool` loader in the zip contains no tool logic; it only loads the native library, so the tool installs without admin rights.
 
 Under the hood, the tool keeps the source as a copy-on-write snapshot, so strokes that cross their own source clone the *original* pixels, never freshly painted ones (Photoshop behavior). Strokes are rendered through a 1-byte-per-pixel buffer, composited at most about 60 times per second through a fixed stroke mask combined with the active selection, with cached tip rotations and pre-converted preview blocks — designed to stay light on older machines and with large brushes (up to 2000 px).
 

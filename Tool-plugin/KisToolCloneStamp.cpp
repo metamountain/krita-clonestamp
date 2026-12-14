@@ -5,7 +5,6 @@
 
 #include "KisToolCloneStamp.h"
 
-#include <QByteArray>
 #include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
@@ -24,6 +23,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <functional>
 
@@ -57,7 +57,7 @@ namespace
 {
 
 // Ceiling on the per-stroke coverage buffer (pixel count) to bound memory:
-// it is 4 bytes/px, so this caps it around 800MB.
+// it is 1 byte/px (Format_Alpha8), so this caps it around 200 MB.
 constexpr qint64 MAX_ACCUMULATOR_PIXELS = 200000000; // ~14000x14000
 
 // Coverage falloff shared by the round and square tips: solid up to
@@ -694,7 +694,7 @@ void KisToolCloneStamp::compositeLive(const QRect &dstRectIn)
     const QRect local = dstRect.translated(-m_accLeft, -m_accTop);
     quint8 *maskData = m_fixedMask->data();
     for (int y = 0; y < local.height(); ++y) {
-        memcpy(maskData + y * local.width(),
+        memcpy(maskData + static_cast<ptrdiff_t>(y) * local.width(),
                m_accImage.constScanLine(local.y() + y) + local.x(),
                size_t(local.width()));
     }

@@ -12,7 +12,7 @@ A Photoshop-style Clone Stamp for Krita as a **native C++ tool** (`KisTool` +
 `main`.
 
 Users get exactly **one zip per supported Krita version**
-(`clonestamp_tool-krita-<x.y.z>-windows-x64.zip`, currently 6.0.4), installed via
+(`clonestamp_tool-krita-<x.y.z>-windows-x64.zip`, currently 6.0.5), installed via
 *Tools › Scripts › Import Python Plugin from File*. The zip holds a small
 Python loader (`clonestamp_tool`) plus the DLL. No other install route
 (no install.cmd, no copying into the Krita install).
@@ -21,8 +21,8 @@ Python loader (`clonestamp_tool`) plus the DLL. No other install route
 | --- | --- |
 | `Tool-plugin/` | The tool: `KisToolCloneStamp.cpp/.h`, `ClonestampToolPlugin.cpp`, icons + `.qrc`, `CMakeLists.txt`, `NOTE.md` (build recipe) |
 | `Tool-plugin/pykrita-loader/` | Loader plugin (`clonestamp_tool/__init__.py`, `updater.py`, `.desktop`) and `make_zip.py` |
-| `Tool-plugin/windows/build-krita.bat` | Configure + build the tool DLL against Krita 6.0.4 |
-| `release/krita-6.0.4-windows-x64/` | The released zip |
+| `Tool-plugin/windows/build-krita.bat` | Configure + build the tool DLL against Krita 6.0.5 |
+| `release/krita-6.0.5-windows-x64/` | The released zip |
 | `tools/check_plugin_zip.py` | Runs Krita's own importer code on a zip |
 | `tools/krita_mcp/` | MCP bridge into a running Krita + GUI tests |
 | `docs/krita-pitfalls.md` | Verified Krita API pitfalls with evidence — read before changing tool or loader |
@@ -31,16 +31,17 @@ Python loader (`clonestamp_tool`) plus the DLL. No other install route
 
 | Location | Contents |
 | --- | --- |
-| `D:\_Code\Krita\Clonestamp\krita-src\` | Krita source, tag `v6.0.4.1`; the tool builds as `plugins\tools\tool_clonestamp\` (copy changed files there from `Tool-plugin/`) |
-| `D:\_Code\Krita\Clonestamp\dev\` | Build env: `env68\` (deps branch `transition.now/qt6.8.0` = Qt 6.8), `cmake-3.31.8` (not 4.x), `ninja`, llvm-mingw 20251118, `build68\` (build tree) |
+| `D:\_Code\Krita\krita-src\` | Krita source, tag `v6.0.5`; the tool builds as `plugins\tools\tool_clonestamp\` (copy changed files there from `Tool-plugin/`) |
+| `D:\_Code\Krita\dev\` | Build env: `env611\` (deps branch `transition.now/qt6` = Qt 6.11.3), `cmake-3.31.8` (not 4.x), `ninja`, llvm-mingw 20251118, `build611\` (build tree) |
 | `%APPDATA%\krita\pykrita\clonestamp_tool\` | Installed tool (loader + `lib\kritatoolclonestamp.dll`) |
 | `%LOCALAPPDATA%\clonestamp_tool\` | Cached DLL copy the loader actually loads (`kritatoolclonestamp-<sha1>.dll`) |
-| `C:\Program Files\Krita (x64)\` | Official Krita 6.0.4 — never put clonestamp files into `lib\kritaplugins\` (Krita loads every file there, any extension) |
+| `C:\Program Files\Krita (x64)\` | Official Krita 6.0.5 — never put clonestamp files into `lib\kritaplugins\` (Krita loads every file there, any extension) |
 | `D:\Coding\_rags\krita-rag\ (Kiserver, HTTP-MCP :8762)` | Krita RAG (MCP `krita-rag`: `search_krita`, `get_krita_symbol`, …) over Krita headers, plugin sources and the pitfalls |
 
 ## Hard rules
 
-1. **`main` is the single line of development**; `krita-6.0.4` mirrors it.
+1. **`main` is the single line of development**; a per-version mirror branch
+   (e.g. `krita-6.0.4`) mirrors it.
    Commits may also come from the GitHub web UI — fetch/rebase before pushing,
    never force-push `main`.
 2. **Bump `VERSION`** in `Tool-plugin/pykrita-loader/clonestamp_tool/__init__.py`
@@ -76,7 +77,7 @@ Python loader (`clonestamp_tool`) plus the DLL. No other install route
    (last in the Fill section), `get_errors` empty; GUI tests with the user's OK.
 5. Copy the zip to `release/…/`, update README links, commit
    (`Co-Authored-By` line), tag `vX.Y.Z`, push `main` + tag, mirror
-   `krita-6.0.4`.
+   the per-version mirror branch.
 6. `gh release create` with the zip (gh: `C:\Program Files\GitHub CLI\gh.exe`,
    token via `git credential fill` → `GH_TOKEN`), mark latest, delete the
    superseded release for the same Krita version, download the asset once and
@@ -123,7 +124,7 @@ Why the code looks the way it does: `docs/krita-pitfalls.md` (also in the RAG).
 
 - `docs/change-report-2026-07-18.md` — per-change rationale and test recipes,
   including the 2026-10-06 Krita 6.0.4 port and v2.1.x fixes.
-- `Tool-plugin/NOTE.md` — the current build recipe for Krita 6.0.4.
+- `Tool-plugin/NOTE.md` — the current build recipe for Krita 6.0.5.
 - `docs/toolchain-paths.md`, `docs/phase-a-runbook.md` — historical Qt5 /
   `C:\dev` build bring-up (superseded by `NOTE.md`, kept for the gotchas).
 - Branch `krita-5` — the frozen Python plugin and its own rules.

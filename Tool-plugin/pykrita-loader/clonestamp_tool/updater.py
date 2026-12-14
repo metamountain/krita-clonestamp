@@ -10,6 +10,7 @@ folder can be replaced while Krita runs).
 """
 import json
 import os
+import re
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -22,13 +23,16 @@ RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 def _version_tuple(text):
     parts = []
     for p in text.lstrip("v").split("."):
-        num = "".join(ch for ch in p if ch.isdigit())
-        parts.append(int(num) if num else 0)
+        # Parse only the leading integer of each component, so prerelease
+        # suffixes like "v2.1.5-beta1" do not concatenate their digits
+        # ("5-beta1" must not become 51).
+        m = re.match(r"^\d+", p)
+        parts.append(int(m.group()) if m else 0)
     return tuple(parts)
 
 
 def asset_name(krita_version):
-    # "6.0.4 (git c5b23e3)" / "6.0.4.1" -> builds are per 6.0.4.x line
+    # "6.0.5 (git c5b23e3)" / "6.0.5.1" -> builds are per 6.0.5.x line
     base = ".".join(krita_version.split()[0].split(".")[:3])
     return f"clonestamp_tool-krita-{base}-windows-x64.zip"
 

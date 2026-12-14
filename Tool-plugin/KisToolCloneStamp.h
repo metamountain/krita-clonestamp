@@ -9,7 +9,6 @@
 #include "KoToolFactoryBase.h"
 #include "kis_tool.h"
 #include "kis_types.h"
-#include <kis_icon.h>
 #include <KoIcon.h>
 #include <KoResource.h>
 #include <klocalizedstring.h>
